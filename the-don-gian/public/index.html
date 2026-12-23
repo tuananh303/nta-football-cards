@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thẻ bóng đá của tôi</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Thẻ bóng đá của tôi <span id="count"></span></h1>
+  <input id="search" type="search" placeholder="Tìm cầu thủ, đội, bộ thẻ" aria-label="Tìm thẻ">
+  <button id="add" class="primary" type="button">Thêm thẻ</button>
+</header>
+<main>
+  <ul id="grid"></ul>
+  <p id="empty" hidden></p>
+</main>
+
+<dialog id="view" aria-labelledby="vName">
+  <div id="vPhotos"></div>
+  <div class="info">
+    <h2 id="vName"></h2>
+    <dl id="vInfo"></dl>
+    <p id="vNotes"></p>
+    <div class="actions">
+      <button id="vDelete" class="danger" type="button">Xoá</button>
+      <span></span>
+      <button id="vClose" type="button">Đóng</button>
+      <button id="vEdit" class="primary" type="button">Sửa</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="edit" aria-labelledby="eTitle">
+  <form id="form" novalidate>
+    <h2 id="eTitle"></h2>
+    <div class="photos">
+      <div class="photo" data-side="front">
+        <label><img alt="" hidden><span>Chọn ảnh mặt trước</span><input type="file" accept="image/*,.heic,.heif"></label>
+      </div>
+      <div class="photo" data-side="back">
+        <label><img alt="" hidden><span>Chọn ảnh mặt sau (nếu có)</span><input type="file" accept="image/*,.heic,.heif"></label>
+        <button type="button" class="remove" hidden>Bỏ ảnh mặt sau</button>
+      </div>
+    </div>
+    <label class="wide">Cầu thủ<input name="name" maxlength="160" autocomplete="off"></label>
+    <label>Đội<input name="team" maxlength="160" autocomplete="off" list="teams"></label>
+    <label>Mùa giải<input name="season" maxlength="40" autocomplete="off" placeholder="2023/24"></label>
+    <label>Hãng, bộ thẻ<input name="set" maxlength="200" autocomplete="off" list="sets" placeholder="Topps Chrome"></label>
+    <label>Số thẻ<input name="number" maxlength="40" autocomplete="off" placeholder="50/99"></label>
+    <label class="check wide"><input name="signed" type="checkbox"> Có chữ ký</label>
+    <label class="wide">Ghi chú<textarea name="notes" rows="3" maxlength="4000"></textarea></label>
+    <datalist id="teams"></datalist><datalist id="sets"></datalist>
+    <p id="error" class="wide" role="alert"></p>
+    <div class="actions wide">
+      <span></span>
+      <button id="eCancel" type="button">Huỷ</button>
+      <button id="save" class="primary" type="submit">Lưu thẻ</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" role="status" hidden><span></span><button type="button">Hoàn tác</button></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
