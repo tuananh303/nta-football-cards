@@ -1,5 +1,6 @@
 const $ = (id) => document.getElementById(id);
 const MAX_EDGE = 1600;
+const RARITY = { autograph: 'Chữ ký', limited: 'Giới hạn', common: 'Thường' };
 let cards = [];
 let current = null;   // thẻ đang xem hoặc đang sửa, null khi thêm mới
 let photos = {};      // ảnh vừa đổi trong form: { front, back }
@@ -23,10 +24,29 @@ async function api(method, path, body) {
 
 function el(tag, text) { const e = document.createElement(tag); e.textContent = text; return e; }
 
+// Điền lựa chọn cho một bộ lọc, giữ lựa chọn đang có nếu vẫn còn thẻ
+function fillSelect(id, label, options) {
+  const s = $(id);
+  const old = s.value;
+  s.replaceChildren(new Option(label, ''), ...options.map(([v, t]) => new Option(t, v)));
+  s.value = options.some(([v]) => v === old) ? old : '';
+}
+
+function renderFilters() {
+  const values = (key) => [...new Set(cards.map((c) => c[key]).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi'));
+  for (const [key, select, list, label] of [['national', 'fNational', 'nationals', 'Đội tuyển'], ['club', 'fClub', 'clubs', 'Câu lạc bộ']]) {
+    fillSelect(select, label, values(key).map((v) => [v, v]));
+    $(list).replaceChildren(...values(key).map((v) => new Option(v, v)));
+  }
+  fillSelect('fRarity', 'Độ hiếm', Object.entries(RARITY));
+}
+
 function render() {
   const words = plain($('search').value).split(/\s+/).filter(Boolean);
+  const picked = { national: $('fNational').value, club: $('fClub').value, rarity: $('fRarity').value };
   const list = cards.filter((c) => {
-    const text = plain([c.name, c.team, c.season, c.set, c.number, c.notes, c.signed ? 'chữ ký' : ''].join(' '));
+    if (Object.entries(picked).some(([k, v]) => v && c[k] !== v)) return false;
+    const text = plain([c.name, c.national, c.club].join(' '));
     return words.every((w) => text.includes(w));
   });
   $('count').textContent = cards.length || '';
@@ -36,27 +56,24 @@ function render() {
     b.type = 'button';
     const img = new Image();
     img.src = `/images/${c.front}`; img.alt = ''; img.loading = 'lazy';
-    b.append(img, el('strong', c.name), el('small', [c.team, c.season].filter(Boolean).join(', ')));
+    b.append(img, el('strong', c.name), el('small', [c.national, c.club].filter(Boolean).join(', ')));
     b.onclick = () => openView(c);
     li.append(b);
     return li;
   }));
   $('empty').hidden = list.length > 0;
-  $('empty').textContent = cards.length ? 'Không có thẻ nào khớp với từ bạn tìm.' : 'Chưa có thẻ nào. Bấm "Thêm thẻ" để lưu thẻ đầu tiên.';
-  for (const [id, key] of [['teams', 'team'], ['sets', 'set']]) {
-    $(id).replaceChildren(...[...new Set(cards.map((c) => c[key]).filter(Boolean))].map((v) => Object.assign(document.createElement('option'), { value: v })));
-  }
+  $('empty').textContent = cards.length ? 'Không có thẻ nào khớp.' : 'Chưa có thẻ nào. Bấm "Thêm thẻ" để lưu thẻ đầu tiên.';
 }
 
 async function load() {
-  try { cards = await api('GET', ''); render(); } catch (e) { $('empty').hidden = false; $('empty').textContent = e.message; }
+  try { cards = await api('GET', ''); renderFilters(); render(); } catch (e) { $('empty').hidden = false; $('empty').textContent = e.message; }
 }
 
 function openView(c) {
   current = c;
   $('vPhotos').replaceChildren(...[[c.front, 'Mặt trước'], [c.back, 'Mặt sau']].filter(([f]) => f).map(([f, alt]) => Object.assign(new Image(), { src: `/images/${f}`, alt })));
   $('vName').textContent = c.name;
-  const rows = [['Đội', c.team], ['Mùa giải', c.season], ['Hãng, bộ thẻ', c.set], ['Số thẻ', c.number], ['Chữ ký', c.signed ? 'Có' : '']];
+  const rows = [['Đội tuyển', c.national], ['Câu lạc bộ', c.club], ['Độ hiếm', RARITY[c.rarity]], ['Mùa giải', c.season], ['Hãng, bộ thẻ', c.set], ['Số thẻ', c.number]];
   $('vInfo').replaceChildren(...rows.filter(([, v]) => v).flatMap(([k, v]) => [el('dt', k), el('dd', v)]));
   $('vNotes').textContent = c.notes || '';
   $('vNotes').hidden = !c.notes;
@@ -82,8 +99,8 @@ function openEdit(c) {
   $('save').disabled = false;
   $('error').textContent = '';
   $('eTitle').textContent = c ? 'Sửa thẻ' : 'Thêm thẻ';
-  for (const k of ['name', 'team', 'season', 'set', 'number', 'notes']) f.elements[k].value = c?.[k] || '';
-  f.elements.signed.checked = !!c?.signed;
+  for (const k of ['name', 'national', 'club']) f.elements[k].value = c?.[k] || '';
+  f.elements.rarity.value = c?.rarity || 'common';
   for (const side of ['front', 'back']) showPhoto(side, c?.[side] && `/images/${c[side]}`);
   $('edit').showModal();
 }
@@ -142,8 +159,8 @@ document.querySelector('.remove').onclick = () => { photos.back = null; showPhot
 $('form').onsubmit = async (e) => {
   e.preventDefault();
   const f = e.target.elements;
-  const body = { ...photos, signed: f.signed.checked };
-  for (const k of ['name', 'team', 'season', 'set', 'number', 'notes']) body[k] = f[k].value;
+  const body = { ...photos, rarity: f.rarity.value };
+  for (const k of ['name', 'national', 'club']) body[k] = f[k].value;
   $('save').disabled = true;
   $('error').textContent = '';
   try {
@@ -182,4 +199,5 @@ $('eCancel').onclick = () => $('edit').close();
 $('view').onclick = (e) => { if (e.target === $('view')) $('view').close(); };
 $('add').onclick = () => openEdit(null);
 $('search').oninput = render;
+for (const id of ['fNational', 'fClub', 'fRarity']) $(id).onchange = render;
 load();

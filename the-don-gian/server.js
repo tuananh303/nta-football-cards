@@ -13,7 +13,8 @@ const PUBLIC = path.join(__dirname, 'public');
 const MAX_BODY = 25 * 1024 * 1024;
 const IMAGE_NAME = /^[0-9a-f-]{36}\.jpg$/;
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.jpg': 'image/jpeg', '.txt': 'text/plain; charset=utf-8' };
-const TEXT_FIELDS = { name: 160, team: 160, season: 40, set: 200, number: 40, notes: 4000 };
+const TEXT_FIELDS = { name: 160, national: 160, club: 160 };
+const RARITIES = ['autograph', 'limited', 'common'];
 
 fs.mkdirSync(IMAGES, { recursive: true });
 let cards = fs.existsSync(FILE) ? JSON.parse(fs.readFileSync(FILE, 'utf8')) : [];
@@ -43,7 +44,10 @@ function applyInput(card, input) {
   for (const [key, max] of Object.entries(TEXT_FIELDS)) {
     if (key in input) next[key] = String(input[key] ?? '').trim().slice(0, max);
   }
-  if ('signed' in input) next.signed = input.signed === true;
+  if ('rarity' in input) {
+    if (!RARITIES.includes(input.rarity)) throw fail(400, 'Độ hiếm không hợp lệ.');
+    next.rarity = input.rarity;
+  }
   if (!next.name) throw fail(400, 'Bạn chưa nhập tên cầu thủ.');
   for (const side of ['front', 'back']) {
     if (input[side] === null) next[side] = null;
@@ -91,7 +95,7 @@ async function handle(req, res) {
   if (url === '/api/cards' && req.method === 'GET') return json(res, 200, visible());
   if (url === '/api/cards' && req.method === 'POST') {
     const input = await readJson(req);
-    const card = { id: crypto.randomUUID(), ...applyInput({ front: null, back: null, signed: false }, input), createdAt: Date.now() };
+    const card = { id: crypto.randomUUID(), ...applyInput({ front: null, back: null, national: '', club: '', rarity: 'common' }, input), createdAt: Date.now() };
     commit([card, ...cards]);
     return json(res, 201, card);
   }

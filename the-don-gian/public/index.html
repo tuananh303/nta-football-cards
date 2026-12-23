@@ -10,10 +10,15 @@
 <body>
 <header>
   <h1>Thẻ bóng đá của tôi <span id="count"></span></h1>
-  <input id="search" type="search" placeholder="Tìm cầu thủ, đội, bộ thẻ" aria-label="Tìm thẻ">
+  <input id="search" type="search" placeholder="Tìm cầu thủ, đội" aria-label="Tìm thẻ">
   <button id="add" class="primary" type="button">Thêm thẻ</button>
 </header>
 <main>
+  <div id="filters">
+    <select id="fNational" aria-label="Lọc theo đội tuyển"></select>
+    <select id="fClub" aria-label="Lọc theo câu lạc bộ"></select>
+    <select id="fRarity" aria-label="Lọc theo độ hiếm"></select>
+  </div>
   <ul id="grid"></ul>
   <p id="empty" hidden></p>
 </main>
@@ -38,21 +43,23 @@
     <h2 id="eTitle"></h2>
     <div class="photos">
       <div class="photo" data-side="front">
-        <label><img alt="" hidden><span>Chọn ảnh mặt trước</span><input type="file" accept="image/*,.heic,.heif"></label>
+        <label><img alt="" hidden><span>Ảnh mặt trước</span><input type="file" accept="image/*,.heic,.heif"></label>
       </div>
       <div class="photo" data-side="back">
-        <label><img alt="" hidden><span>Chọn ảnh mặt sau (nếu có)</span><input type="file" accept="image/*,.heic,.heif"></label>
+        <label><img alt="" hidden><span>Ảnh mặt sau (nếu có)</span><input type="file" accept="image/*,.heic,.heif"></label>
         <button type="button" class="remove" hidden>Bỏ ảnh mặt sau</button>
       </div>
     </div>
     <label class="wide">Cầu thủ<input name="name" maxlength="160" autocomplete="off"></label>
-    <label>Đội<input name="team" maxlength="160" autocomplete="off" list="teams"></label>
-    <label>Mùa giải<input name="season" maxlength="40" autocomplete="off" placeholder="2023/24"></label>
-    <label>Hãng, bộ thẻ<input name="set" maxlength="200" autocomplete="off" list="sets" placeholder="Topps Chrome"></label>
-    <label>Số thẻ<input name="number" maxlength="40" autocomplete="off" placeholder="50/99"></label>
-    <label class="check wide"><input name="signed" type="checkbox"> Có chữ ký</label>
-    <label class="wide">Ghi chú<textarea name="notes" rows="3" maxlength="4000"></textarea></label>
-    <datalist id="teams"></datalist><datalist id="sets"></datalist>
+    <label>Đội tuyển<input name="national" maxlength="160" autocomplete="off" list="nationals"></label>
+    <label>Câu lạc bộ<input name="club" maxlength="160" autocomplete="off" list="clubs"></label>
+    <fieldset class="wide">
+      <legend>Độ hiếm</legend>
+      <label><input type="radio" name="rarity" value="autograph">Chữ ký</label>
+      <label><input type="radio" name="rarity" value="limited">Giới hạn</label>
+      <label><input type="radio" name="rarity" value="common">Thường</label>
+    </fieldset>
+    <datalist id="nationals"></datalist><datalist id="clubs"></datalist>
     <p id="error" class="wide" role="alert"></p>
     <div class="actions wide">
       <span></span>
